@@ -6,6 +6,7 @@
 #include "battery_can_rx.h"
 #include "dashboard_can_rx.h"
 #include "controller_can_rx.h"
+#include "naxatra_can.h"
 #include <string.h>
 
 #define BROADCAST_CAN_CHANNEL    CAN_0
@@ -21,6 +22,11 @@
 #define CANID_BMS1_WVC           0x707U
 #define CANID_BMS2_WVC           0x708U
 #define CANID_WHEEL_SYNC_DIAG     0x709U
+
+/* Naxatra rotor telemetry for IoT (CAN0, standard IDs). */
+#define CANID_NAXATRA_STATUS1    0x620U
+#define CANID_NAXATRA_STATUS2    0x621U
+#define CANID_NAXATRA_STATUS3    0x622U
 
 #define CANID_ROTOR_DC_BUS       0x750U
 #define CANID_CTRL_TEMPS         0x720U
@@ -82,6 +88,10 @@ static uint16_t BROADCAST_STARTUP_COUNTER = 0U;
         (buf)[(idx)]     = (uint8_t)((uint16_t)(val) & 0xFFU);        \
         (buf)[(idx) + 1] = (uint8_t)(((uint16_t)(val) >> 8) & 0xFFU); \
     } while (0)
+
+/* Independent 1 s schedule, called by the 100 ms broadcast task. */
+#define BROADCAST_NAXATRA_1S_TICKS (10U)
+static uint8_t Broadcast_Naxatra1sCounter = 0U;
 
 static uint16_t Broadcast_1sCounter = 0U;
 static uint16_t Broadcast_60sCounter = 0U;
@@ -156,6 +166,29 @@ static uint16_t Current_To_CAN(float current_A)
 static void Broadcast_Tx(uint16_t can_id, uint8_t *buf)
 {
     CanMsgTransmit(BROADCAST_CAN_CHANNEL, buf, 8U, 0U, 0U, can_id);
+}
+
+/* ================= Naxatra 1 Second Frames ================= */
+static void Broadcast_SendNaxatra1sFrames(void)
+{
+    uint8_t buf[8];
+
+    /* Preserve original DBC payload, including signed current and faults.
+     * Skip each stale/unreceived frame independently; never send fake zeros. */
+    if (Controller_CAN_GetNaxatraFrame(NAXATRA_STATUS1_ID, buf) != 0U)
+    {
+        Broadcast_Tx(CANID_NAXATRA_STATUS1, buf);
+    }
+    if (Controller_CAN_GetNaxatraFrame(NAXATRA_STATUS2_ID, buf) != 0U)
+    {
+        Broadcast_Tx(CANID_NAXATRA_STATUS2, buf);
+    }
+    if (Controller_CAN_GetNaxatraFrame(NAXATRA_STATUS3_ID, buf) != 0U)
+    {
+        /* Bytes 4-7 are unused by the supplied Tx233 DBC. */
+        memset(&buf[4], 0, 4U);
+        Broadcast_Tx(CANID_NAXATRA_STATUS3, buf);
+    }
 }
 
 /* CAN0 0x750: signed current (0.1 A), unsigned voltage (0.1 V), big-endian.
@@ -620,6 +653,7 @@ void Controller_Data_Tx(void)
 
 void Broadcast_Init(void)
 {
+    Broadcast_Naxatra1sCounter = 0U;
     Broadcast_1sCounter = 0U;
     Broadcast_60sCounter = 0U;
     Broadcast_StartupDone = 0U;
@@ -650,6 +684,14 @@ void Broadcast_Task_100ms(void)
     if (Broadcast_LastSocLockCause != s_psm_soc_lock_cause)
     {
         Broadcast_SendBms1Wvc();
+    }
+
+    /* Independent of legacy 1s, startup and 60s early returns. */
+    Broadcast_Naxatra1sCounter++;
+    if (Broadcast_Naxatra1sCounter >= BROADCAST_NAXATRA_1S_TICKS)
+    {
+        Broadcast_Naxatra1sCounter = 0U;
+        Broadcast_SendNaxatra1sFrames();
     }
 
     if (Broadcast_StartupDone == 0U)

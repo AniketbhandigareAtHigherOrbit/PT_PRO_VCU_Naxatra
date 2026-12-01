@@ -167,6 +167,43 @@ typedef struct
     uint8_t status_feedback_3;
     uint8_t power_mode;
     uint8_t handle_opening;
+
+    /* Naxatra 0x411: individual status and fault flags. */
+    uint8_t ReverseSt;
+    uint8_t GearSt;
+    uint8_t SlideSlopeSt;
+    uint8_t LimitPowerSt;
+    uint8_t LockMotor;
+    uint8_t CruiseSt;
+    uint8_t ReverseSt1;
+    uint8_t BrakeSt;
+    uint8_t SideSt;
+    uint8_t ReadySt;
+    uint8_t LostPhaseFault;
+    uint8_t SpdSensorFault;
+    uint8_t ApsFault;
+    uint8_t UnderVoltFault;
+    uint8_t OverVoltFault;
+    uint8_t McuOverTempFault;
+    uint8_t McuOverCurFault;
+    uint8_t MosFault;
+    uint8_t CANRevLost;
+    uint8_t RegSt;
+    uint8_t LimitSpdSt;
+    uint8_t AuxiliarySt;
+    uint8_t ApsInitFault;
+    uint8_t SelfCheckFault;
+    uint8_t MotorOverTempFault;
+    uint8_t BlockWarn;
+
+    /* Naxatra 0x412: full-range voltage in V. */
+    uint16_t bus_voltage_V;
+
+    /* Naxatra 0x233: signed d/q current in A, independent freshness. */
+    int16_t Iq_Amp;
+    int16_t Id_Amp;
+    uint8_t dq_received;
+    uint16_t dq_age_ms;
 } ControllerState_t;
 
 extern ControllerState_t VS_Controller[CTRL_COUNT];
@@ -234,4 +271,6 @@ extern uint8_t s_batt_damp_state;
 extern uint16_t VS_BattDampMonitor;
 extern uint8_t s_psm_soc_lock_cause;
 
+extern uint16_t s_naxatra_feedback_Iq_Amp;
+extern uint16_t s_naxatra_feedback_Id_Amp;
 #endif /* VEHICLE_STATE_H */

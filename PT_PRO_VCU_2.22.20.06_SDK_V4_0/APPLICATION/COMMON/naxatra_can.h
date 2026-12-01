@@ -3,6 +3,7 @@
 #include "vehicle_state.h"
 #define NAXATRA_STATUS1_ID (0x411UL)
 #define NAXATRA_STATUS2_ID (0x412UL)
+#define NAXATRA_STATUS3_ID (0x233UL)
 #define NAXATRA_COMMAND_ID (0x415UL)
 #define NAXATRA_TX_PERIOD_MS (20U)
 /* Independent physical buses: standard IDs contain no controller address. */

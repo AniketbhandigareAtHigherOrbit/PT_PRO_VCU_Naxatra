@@ -48,4 +48,10 @@ void Controller_CAN_TimeoutTask(uint16_t task_period_ms);
 uint8_t Controller_CAN_GetSnapshot(ControllerIndex_t index,
                                    ControllerFeedbackSnapshot_t *snapshot);
 
+/* Copy the latest complete, fresh rotor Naxatra frame (8 bytes).
+ * can_id is the original RX ID (0x411, 0x412 or 0x233).
+ * Return 0 if invalid, not received, stale or interrupted during copy.
+ * Call from task context; use output only on success. */
+uint8_t Controller_CAN_GetNaxatraFrame(uint32_t can_id, uint8_t *data);
+
 #endif /* CONTROLLER_CAN_RX_H */
